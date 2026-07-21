@@ -1,4 +1,5 @@
 (function () {
+  const MP3_PATH = 'assets/audio/musique.mp3';
   const YOUTUBE_ID = 'WIbwDPTL8hM';
   const soundToggle = document.getElementById('sound-toggle');
   const startButton = document.getElementById('start-btn');
@@ -33,7 +34,7 @@
       })
       .catch(() => {
         mp3Available = false;
-        if (!youtubePlayer) initYouTubePlayer();
+        tryYouTubeFallback();
       });
   }
 
@@ -139,13 +140,18 @@
     });
   }
 
-  window.initAnitaYouTube = initYouTubePlayer;
+  function tryYouTubeFallback() {
+    if (mp3Available) return;
+    initYouTubePlayer();
+  }
+
+  window.initAnitaYouTube = tryYouTubeFallback;
   window.enableAnitaSound = enableSound;
 
   if (audioElement) {
     audioElement.addEventListener('error', () => {
       mp3Available = false;
-      if (!youtubePlayer) initYouTubePlayer();
+      tryYouTubeFallback();
     });
 
     audioElement.addEventListener('ended', () => {
@@ -169,25 +175,21 @@
     enableSound();
   }, { once: true });
 
-  if (window.__ytApiReady) {
-    initYouTubePlayer();
-  }
-
-  fetch('assets/audio/histoire-premier-amour.mp3', { method: 'HEAD' })
-    .then((response) => {
-      if (!response.ok) {
+  if (window.location.protocol !== 'file:') {
+    fetch(MP3_PATH, { method: 'HEAD' })
+      .then((response) => {
+        if (!response.ok) {
+          mp3Available = false;
+          tryYouTubeFallback();
+          return;
+        }
+        startMp3Muted();
+      })
+      .catch(() => {
         mp3Available = false;
-        if (!youtubePlayer) initYouTubePlayer();
-        return;
-      }
-      startMp3Muted();
-    })
-    .catch(() => {
-      mp3Available = false;
-      if (!youtubePlayer && (window.__ytApiReady || typeof YT !== 'undefined')) {
-        initYouTubePlayer();
-      }
-    });
+        tryYouTubeFallback();
+      });
+  }
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
