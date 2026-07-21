@@ -33,106 +33,31 @@ body.opening-active {
   overflow: hidden;
 }
 
-body.opening-active .hearts-bg,
-body.opening-active .petals-bg,
-body.opening-active .scroll-hint {
-  opacity: 0;
-}
-
-.opening {
+.opening-curtain {
   position: fixed;
   inset: 0;
-  z-index: 200;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+  z-index: 150;
+  background: var(--wine-900);
   pointer-events: none;
+  --iris-x: 50%;
+  --iris-y: 46%;
+  --iris-r: 3.4rem;
+  -webkit-mask-image: radial-gradient(
+    circle at var(--iris-x) var(--iris-y),
+    transparent 0,
+    transparent var(--iris-r),
+    #000 calc(var(--iris-r) + 1px)
+  );
+  mask-image: radial-gradient(
+    circle at var(--iris-x) var(--iris-y),
+    transparent 0,
+    transparent var(--iris-r),
+    #000 calc(var(--iris-r) + 1px)
+  );
 }
 
-.opening__scene {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 0.55rem;
-  z-index: 1;
-}
-
-.opening__kicker {
-  font-family: var(--sans);
-  letter-spacing: 0.3em;
-  text-transform: uppercase;
-  font-size: 0.75rem;
-  color: var(--blush-200);
-  opacity: 0;
-  animation: openingKickerIn 0.7s ease 0.15s forwards;
-}
-
-.opening__title-wrap {
-  position: relative;
-  display: inline-block;
-}
-
-.opening__title {
-  font-family: var(--serif);
-  font-weight: 600;
-  font-size: clamp(3rem, 14vw, 5rem);
-  letter-spacing: 0.02em;
-  color: var(--blush-100);
-  position: relative;
-  z-index: 2;
-  text-shadow: 0 8px 28px rgba(0, 0, 0, 0.35);
-}
-
-.opening__iris {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 2px;
-  height: 2px;
-  border-radius: 50%;
-  transform: translate(-50%, -50%) scale(0.12);
-  box-shadow: 0 0 0 100vmax var(--wine-900);
-  animation: irisReveal 2.6s cubic-bezier(0.33, 1, 0.32, 1) 0.65s forwards;
-  z-index: 1;
-  will-change: transform, opacity;
-}
-
-.opening--done {
-  opacity: 0;
-  visibility: hidden;
-  transition: opacity 0.55s ease, visibility 0.55s;
-}
-
-@keyframes openingKickerIn {
-  from { opacity: 0; transform: translateY(-12px); }
-  to { opacity: 0.9; transform: translateY(0); }
-}
-
-@keyframes irisReveal {
-  0% {
-    transform: translate(-50%, -50%) scale(0.12);
-    opacity: 1;
-  }
-  75% {
-    transform: translate(-50%, -50%) scale(1);
-    opacity: 1;
-  }
-  100% {
-    transform: translate(-50%, -50%) scale(1.08);
-    opacity: 0;
-  }
-}
-
-body.is-ready .hearts-bg,
-body.is-ready .petals-bg {
-  opacity: 1;
-  transition: opacity 1.2s ease;
-}
-
-body.is-ready .scroll-hint {
-  opacity: 1;
-  transition: opacity 0.8s ease 0.5s;
+body.is-ready .intro__title {
+  animation: heartbeat 2.5s ease-in-out 0.5s infinite;
 }
 
 /* ---------- Floating hearts & petals ---------- */
@@ -205,7 +130,7 @@ body.is-ready .scroll-hint {
 .intro__bg {
   position: absolute;
   inset: 0;
-  background-image: url("assets/img/hero-suisse.jpg");
+  background-image: url("assets/img/tulear1.jpg");
   background-size: cover;
   background-position: center 30%;
   animation: kenBurns 20s ease-in-out infinite alternate;
@@ -231,12 +156,6 @@ body.is-ready .scroll-hint {
   flex-direction: column;
   align-items: center;
   gap: 0.6rem;
-  opacity: 0;
-  transition: opacity 1s ease 0.3s;
-}
-
-body.is-ready .intro__content {
-  opacity: 1;
 }
 
 .intro__kicker {
@@ -247,19 +166,11 @@ body.is-ready .intro__content {
   opacity: 0.85;
 }
 
-body.is-ready .intro__kicker {
-  animation: fadeInDown 1s ease 0.2s both;
-}
-
 .intro__title {
   font-family: var(--serif);
   font-weight: 600;
   font-size: clamp(3rem, 14vw, 5rem);
   letter-spacing: 0.02em;
-}
-
-body.is-ready .intro__title {
-  animation: fadeInUp 0.9s ease 0.35s both, heartbeat 2.5s ease-in-out 1.8s infinite;
 }
 
 @keyframes heartbeat {
@@ -277,18 +188,10 @@ body.is-ready .intro__title {
   font-style: italic;
 }
 
-body.is-ready .intro__subtitle {
-  animation: fadeInUp 1s ease 0.55s both;
-}
-
 .intro__music {
   font-size: 0.82rem;
   opacity: 0.75;
   margin-bottom: 1.2rem;
-}
-
-body.is-ready .intro__music {
-  animation: fadeInUp 1s ease 0.7s both;
 }
 
 @keyframes fadeInDown {
@@ -313,10 +216,7 @@ body.is-ready .intro__music {
   cursor: pointer;
   transition: transform 0.25s ease, box-shadow 0.25s ease;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
-}
-
-body.is-ready .btn-start {
-  animation: fadeInUp 1s ease 0.85s both, pulse 2s ease-in-out 2.2s infinite;
+  animation: pulse 2s ease-in-out 2s infinite;
 }
 
 @keyframes pulse {
@@ -745,13 +645,14 @@ body.is-ready .btn-start {
 
 /* ---------- Music controls ---------- */
 
+.bg-music,
 .yt-player {
   position: fixed;
   width: 0;
   height: 0;
-  overflow: hidden;
   opacity: 0;
   pointer-events: none;
+  overflow: hidden;
 }
 
 .yt-player iframe {
@@ -807,16 +708,10 @@ body.is-ready .btn-start {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .opening { display: none !important; }
+  .opening-curtain { display: none !important; }
   body.opening-active { overflow: auto; }
-  body .intro__content { opacity: 1 !important; }
-  body.is-ready .intro__kicker,
-  body.is-ready .intro__title,
-  body.is-ready .intro__subtitle,
-  body.is-ready .intro__music,
-  body.is-ready .btn-start {
+  body.is-ready .intro__title {
     animation: none !important;
-    opacity: 1 !important;
   }
   * { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
 }
