@@ -186,6 +186,14 @@
 <div id="yt-player" class="yt-player" aria-hidden="true"></div>
 <button id="sound-toggle" class="sound-toggle" type="button" aria-label="Activer ou couper la musique">🎵</button>
 
+<script>
+  window.__ytApiReady = false;
+  function onYouTubeIframeAPIReady() {
+    window.__ytApiReady = true;
+    if (typeof window.initAnitaYouTube === 'function') window.initAnitaYouTube();
+  }
+</script>
+<script src="https://www.youtube.com/iframe_api"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/lottie-web/5.12.2/lottie.min.js"></script>
 <script src="script.js"></script>
 </body>

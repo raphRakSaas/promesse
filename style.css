@@ -645,20 +645,23 @@ body.is-ready .intro__title {
 
 /* ---------- Music controls ---------- */
 
-.bg-music,
-.yt-player {
+.bg-music {
   position: fixed;
   width: 0;
   height: 0;
   opacity: 0;
   pointer-events: none;
-  overflow: hidden;
 }
 
-.yt-player iframe {
+.yt-player {
+  position: fixed;
   width: 200px;
   height: 200px;
-  border: 0;
+  top: -9999px;
+  left: -9999px;
+  opacity: 0;
+  pointer-events: none;
+  overflow: hidden;
 }
 
 .sound-toggle {

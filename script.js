@@ -3,166 +3,191 @@
   const soundToggle = document.getElementById('sound-toggle');
   const startButton = document.getElementById('start-btn');
   const audioElement = document.getElementById('bg-music');
-  const youtubeContainer = document.getElementById('yt-player');
 
-  let isPlaying = false;
-  let useYouTube = false;
+  let musicMode = 'none';
+  let isAudible = false;
+  let youtubePlayer = null;
+  let youtubeReady = false;
   let mp3Available = true;
 
   function updateSoundButton() {
     if (!soundToggle) return;
-    soundToggle.textContent = isPlaying ? '🔊' : '🎵';
-    soundToggle.setAttribute('aria-label', isPlaying ? 'Couper la musique' : 'Lancer la musique');
+    soundToggle.textContent = isAudible ? '🔊' : '🎵';
+    soundToggle.setAttribute(
+      'aria-label',
+      isAudible ? 'Couper la musique' : 'Activer la musique'
+    );
   }
 
-  function buildYouTubeUrl(shouldAutoplay) {
-    const params = new URLSearchParams({
-      autoplay: shouldAutoplay ? '1' : '0',
-      playsinline: '1',
-      loop: '1',
-      playlist: YOUTUBE_ID,
-      controls: '0',
-      modestbranding: '1',
-      rel: '0'
-    });
-    return `https://www.youtube.com/embed/${YOUTUBE_ID}?${params.toString()}`;
-  }
-
-  function startYouTube() {
-    if (!youtubeContainer || window.location.protocol === 'file:') {
-      return Promise.resolve(false);
-    }
-
-    if (isPlaying && useYouTube) {
-      return Promise.resolve(true);
-    }
-
-    let iframe = youtubeContainer.querySelector('iframe');
-    if (!iframe) {
-      iframe = document.createElement('iframe');
-      iframe.setAttribute('allow', 'autoplay; encrypted-media; picture-in-picture');
-      iframe.setAttribute('title', 'Souf - Histoire D\'un Premier Amour');
-      youtubeContainer.appendChild(iframe);
-      iframe.src = buildYouTubeUrl(true);
-    } else if (!isPlaying) {
-      iframe.src = buildYouTubeUrl(true);
-    }
-
-    useYouTube = true;
-    isPlaying = true;
-    updateSoundButton();
-    return Promise.resolve(true);
-  }
-
-  function stopYouTube() {
-    const iframe = youtubeContainer?.querySelector('iframe');
-    if (iframe) iframe.src = buildYouTubeUrl(false);
-    isPlaying = false;
-    updateSoundButton();
-  }
-
-  function startMp3() {
-    if (!audioElement || !mp3Available || window.location.protocol === 'file:') {
-      return Promise.resolve(false);
-    }
-
-    if (isPlaying && !useYouTube) {
-      return Promise.resolve(true);
-    }
-
-    if (!audioElement.paused) {
-      isPlaying = true;
-      updateSoundButton();
-      return Promise.resolve(true);
-    }
+  function startMp3Muted() {
+    if (!audioElement || !mp3Available) return;
 
     audioElement.volume = 0.7;
+    audioElement.muted = true;
+    audioElement.play()
+      .then(() => {
+        musicMode = 'mp3';
+        if (youtubePlayer && youtubeReady) {
+          youtubePlayer.pauseVideo();
+        }
+      })
+      .catch(() => {
+        mp3Available = false;
+        if (!youtubePlayer) initYouTubePlayer();
+      });
+  }
+
+  function enableMp3Sound() {
+    if (!audioElement || !mp3Available) return false;
+
+    audioElement.volume = 0.7;
+    audioElement.muted = false;
     return audioElement.play()
       .then(() => {
-        isPlaying = true;
+        musicMode = 'mp3';
+        isAudible = true;
+        if (youtubePlayer && youtubeReady) {
+          youtubePlayer.pauseVideo();
+        }
         updateSoundButton();
         return true;
       })
       .catch(() => false);
   }
 
-  function stopMp3() {
-    if (!audioElement) return;
-    audioElement.pause();
-    isPlaying = false;
+  function enableYouTubeSound() {
+    if (!youtubePlayer || !youtubeReady) return false;
+
+    youtubePlayer.unMute();
+    youtubePlayer.setVolume(70);
+
+    const playerState = youtubePlayer.getPlayerState();
+    if (playerState !== YT.PlayerState.PLAYING) {
+      youtubePlayer.playVideo();
+    }
+
+    musicMode = 'youtube';
+    isAudible = true;
+    updateSoundButton();
+    return true;
+  }
+
+  function enableSound() {
+    if (window.location.protocol === 'file:') return;
+    if (isAudible) return;
+
+    if (mp3Available && musicMode !== 'youtube') {
+      enableMp3Sound().then((played) => {
+        if (!played) {
+          mp3Available = false;
+          enableYouTubeSound();
+        }
+      });
+      return;
+    }
+
+    enableYouTubeSound();
+  }
+
+  function disableSound() {
+    if (musicMode === 'mp3' && audioElement) {
+      audioElement.pause();
+    } else if (musicMode === 'youtube' && youtubePlayer && youtubeReady) {
+      youtubePlayer.mute();
+    }
+
+    isAudible = false;
     updateSoundButton();
   }
 
-  function startMusic() {
-    if (isPlaying) {
-      return Promise.resolve(true);
-    }
+  function toggleSound() {
+    if (isAudible) disableSound();
+    else enableSound();
+  }
 
-    if (window.location.protocol === 'file:') {
-      return Promise.resolve(false);
-    }
+  function initYouTubePlayer() {
+    if (youtubePlayer || typeof YT === 'undefined' || !YT.Player) return;
 
-    if (useYouTube || !mp3Available) {
-      return startYouTube();
-    }
-
-    return startMp3().then((played) => {
-      if (played) return true;
-      return startYouTube();
+    youtubePlayer = new YT.Player('yt-player', {
+      videoId: YOUTUBE_ID,
+      playerVars: {
+        autoplay: 1,
+        controls: 0,
+        disablekb: 1,
+        enablejsapi: 1,
+        loop: 1,
+        playlist: YOUTUBE_ID,
+        modestbranding: 1,
+        playsinline: 1,
+        rel: 0
+      },
+      events: {
+        onReady: (event) => {
+          youtubeReady = true;
+          event.target.mute();
+          event.target.setVolume(70);
+          event.target.playVideo();
+          musicMode = 'youtube';
+        },
+        onStateChange: (event) => {
+          if (event.data === YT.PlayerState.PLAYING && !event.target.isMuted()) {
+            isAudible = true;
+            updateSoundButton();
+          }
+        }
+      }
     });
   }
 
-  function stopMusic() {
-    if (useYouTube || !mp3Available) stopYouTube();
-    else stopMp3();
-  }
-
-  function tryAutoplay() {
-    if (isPlaying || window.location.protocol === 'file:') return;
-    startMusic();
-  }
-
-  function toggleMusic() {
-    if (isPlaying) stopMusic();
-    else startMusic();
-  }
-
-  window.startAnitaMusic = startMusic;
-  window.tryAnitaAutoplay = tryAutoplay;
+  window.initAnitaYouTube = initYouTubePlayer;
+  window.enableAnitaSound = enableSound;
 
   if (audioElement) {
     audioElement.addEventListener('error', () => {
       mp3Available = false;
-      useYouTube = true;
-      if (!isPlaying) tryAutoplay();
+      if (!youtubePlayer) initYouTubePlayer();
     });
 
     audioElement.addEventListener('ended', () => {
       audioElement.currentTime = 0;
       audioElement.play();
     });
-
-    audioElement.addEventListener('canplaythrough', tryAutoplay, { once: true });
   }
 
   if (startButton) {
     startButton.addEventListener('click', () => {
+      enableSound();
       document.querySelector('.chapter')?.scrollIntoView({ behavior: 'smooth' });
     });
   }
 
   if (soundToggle) {
-    soundToggle.addEventListener('click', toggleMusic);
+    soundToggle.addEventListener('click', toggleSound);
   }
 
-  tryAutoplay();
+  document.addEventListener('pointerdown', () => {
+    enableSound();
+  }, { once: true });
 
-  window.setTimeout(() => {
-    if (!isPlaying && window.location.protocol !== 'file:') {
+  if (window.__ytApiReady) {
+    initYouTubePlayer();
+  }
+
+  fetch('assets/audio/histoire-premier-amour.mp3', { method: 'HEAD' })
+    .then((response) => {
+      if (!response.ok) {
+        mp3Available = false;
+        if (!youtubePlayer) initYouTubePlayer();
+        return;
+      }
+      startMp3Muted();
+    })
+    .catch(() => {
       mp3Available = false;
-      startMusic();
-    }
-  }, 2500);
+      if (!youtubePlayer && (window.__ytApiReady || typeof YT !== 'undefined')) {
+        initYouTubePlayer();
+      }
+    });
 })();
 
 document.addEventListener('DOMContentLoaded', () => {
@@ -236,10 +261,6 @@ document.addEventListener('DOMContentLoaded', () => {
       runIrisReveal();
     });
   }
-
-  document.addEventListener('pointerdown', () => {
-    window.tryAnitaAutoplay?.();
-  }, { once: true });
 
   const revealTargets = document.querySelectorAll('[data-reveal], .letter-p, .gallery');
 
