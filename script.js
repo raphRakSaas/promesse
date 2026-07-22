@@ -192,6 +192,35 @@
   }
 })();
 
+(function () {
+  const langToggle = document.getElementById('lang-toggle');
+  if (!langToggle) return;
+
+  const translatable = Array.from(document.querySelectorAll('[data-mg]'));
+  translatable.forEach((el) => {
+    el.dataset.fr = el.innerHTML;
+  });
+
+  let isMalagasy = false;
+
+  function applyLanguage() {
+    translatable.forEach((el) => {
+      el.innerHTML = isMalagasy ? el.dataset.mg : el.dataset.fr;
+    });
+    document.documentElement.lang = isMalagasy ? 'mg' : 'fr';
+    langToggle.textContent = isMalagasy ? '🇫🇷 Français' : '🇲🇬 Malagasy';
+    langToggle.setAttribute(
+      'aria-label',
+      isMalagasy ? 'Hiverina amin\'ny teny frantsay' : 'Adikao amin\'ny teny malagasy'
+    );
+  }
+
+  langToggle.addEventListener('click', () => {
+    isMalagasy = !isMalagasy;
+    applyLanguage();
+  });
+})();
+
 document.addEventListener('DOMContentLoaded', () => {
   const curtain = document.getElementById('opening-curtain');
   const introTitle = document.querySelector('.intro__title');
